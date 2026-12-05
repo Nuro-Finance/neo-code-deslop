@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neo's code deslop</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f5f5f1; --card: #ffffff; --ink: #1c211d; --soft: #5b655e; --line: #dcdfd6; --cut: #9a3b2f; --cutbg: #f6e4df; --keep: #1f6a48; --keepbg: #e0efe5; --ask: #7a5a12; --askbg: #f6ecd0; --code: #eceee6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #151816; --card: #1e2320; --ink: #e8ebe6; --soft: #a3aca5; --line: #333a35; --cut: #e39a8d; --cutbg: #3a2420; --keep: #8fd0ad; --keepbg: #1d3328; --ask: #e2c57a; --askbg: #3a3018; --code: #262c28; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 56px 24px 96px; }
+  h1 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
+  h1 + h2 { margin: 10px 0 20px; font-size: 21px; font-weight: 500; color: var(--soft); }
+  h2 { margin: 48px 0 12px; font-size: 24px; line-height: 1.25; }
+  h3 { margin: 0 0 6px; font-size: 17px; }
+  p { margin: 10px 0; }
+  .small { font-size: 14px; color: var(--soft); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; min-width: 0; }
+  .tag { display: inline-block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin-bottom: 8px; }
+  pre { margin: 0; padding: 14px; background: var(--code); border-radius: 10px; font: 13px/1.55 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
+  code { font: 14px ui-monospace, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre code { background: none; padding: 0; font-size: 13px; }
+  .cut { background: var(--cutbg); color: var(--cut); display: block; }
+  .keep { background: var(--keepbg); color: var(--keep); display: block; }
+  .ask { background: var(--askbg); color: var(--ask); display: block; }
+  ul { margin: 8px 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 0 0 18px 44px; margin: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); text-align: center; line-height: 26px; font-size: 14px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
+  @media (max-width: 680px) { main { padding: 32px 16px 64px; } h1 { font-size: 32px; } .grid { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <h1>Neo's code deslop</h1>
+  <h2>A smaller diff, with nothing useful lost.</h2>
+  <p>A coding agent finishes the job and leaves a trail: comments that say what the next line already says, debug output, checks for things that cannot happen, a scratch file or two. None of it is a bug. All of it is more for a reviewer to read. This is a second pass that takes it out, on the lines the session changed and nowhere else.</p>
+
+  <h2>What it looks like</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">Before</span>
+<pre><code><span class="cut">// Import the fetch helper</span>
+import { getJson } from './http';
+
+<span class="cut">/**
+ * Loads the user.
+ * @param id the id
+ * @returns the user
+ */</span>
+export async function loadUser(id: string) {
+<span class="cut">  // Step 1: check the id
+  if (!id) return null;
+  console.log('loading user', id);
+  try {</span>
+    // Accounts created before 2021 have
+    // no region; the API returns 404.
+    const user = await getJson(`/users/${id}`);
+<span class="cut">    return user as any;
+  } catch (e) {
+    throw e;
+  }</span>
+}</code></pre>
+    </div>
+    <div class="card">
+      <span class="tag">After</span>
+<pre><code>import { getJson } from './http';
+
+export async function loadUser(id: string) {
+<span class="ask">  if (!id) return null;</span>
+<span class="keep">  // Accounts created before 2021 have
+  // no region; the API returns 404.</span>
+  const user = await getJson(`/users/${id}`);
+<span class="ask">  return user as any;</span>
+}</code></pre>
+      <p class="small">An illustration. Measured on a seeded test project: all 11 planted junk comments and all 5 debug and unused leftovers came out, all 13 lines that had to stay were kept, and the session's added lines went from 105 to 87 with the same test results before and after. The comment that says why stays. The try block only rethrew, so it went with the debug line. The two marked lines are left in and put to you: only you know whether a caller can pass an empty id, or what type the user should have.</p>
+    </div>
+  </div>
+
+  <h2>What goes, what stays</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Goes</h3>
+      <ul>
+        <li>Comments that repeat the code, label steps or describe the edit ("now uses the new helper").</li>
+        <li>Wording that was only true on the day it was written ("today's name for the queue", "an earlier version did this"). The lasting fact stays, the time words go.</li>
+        <li>Doc blocks that only restate the function's name and types.</li>
+        <li>Banners, closing-brace labels, commented-out code.</li>
+        <li>Debug output and imports or helpers nothing uses, after a search of the whole project confirms it. A passing type check is not proof: code loaded by path and tests that read a file by name do not show up in one.</li>
+        <li>Scratch scripts, notes and backup copies, after you say yes. They stay recoverable until the backups are deleted.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Stays</h3>
+      <ul>
+        <li>Anything that says why, or records a workaround.</li>
+        <li>Licence headers and anything a tool reads: lint and type directives, build tags, doc tags.</li>
+        <li>Public documentation your project requires.</li>
+        <li>Checks on user input, network data and money.</li>
+        <li>Every line the session did not touch.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>How the pass runs</h2>
+  <ol class="steps">
+    <li><h3>Find the session's changes</h3>Your agent lists the files changed since the commit the session started from, plus anything not yet committed. If other sessions committed to the same branch in the meantime, it works from your session's own commits and leaves theirs alone. Deleted, generated and lock files are left out, and only added lines are counted, so a big deletion does not swamp the numbers. You see the list before anything is edited.</li>
+    <li><h3>Record how things stand</h3>It runs your tests, type check and lint, and saves the results, failures included. If your project has no lint, or lacks another of the three, it records that as none and carries on with the rest; it does not add one. It also saves a backup of every file inside git, new files included, and takes another after each pass so either can be undone alone.</li>
+    <li><h3>Comments first</h3>Your agent first reads each file, or the part around each change in a long one, to learn how it is already written. Then only comments change. It also reads the comments next to each change and tells you about any older one the change made untrue. Afterwards the diff is read to confirm nothing else moved, and the files are checked to still parse.</li>
+    <li><h3>Code second</h3>Debug output and unused additions come out. Everything that needs judgment arrives as a list for you: the file, the line and the reason. Nothing on that list is applied without your yes.</li>
+    <li><h3>Prove it</h3>The same checks run again. The results have to match the ones recorded in step 2, by name and not only by count. If your tests sometimes fail on their own, a new failure is run again on the untouched files before the cleanup is blamed.</li>
+    <li><h3>Report</h3>You get the numbers, the diff, the borderline items it kept and anything it only flagged, such as a test the session switched off, a placeholder left where code should be, or an import of something that does not exist. Once the cleanup is committed and the checks match, it offers to delete the backups it made. If there was nothing to clean, it says so; that is a result, not a failure.</li>
+  </ol>
+
+  <h2>Three questions decide a comment</h2>
+  <table>
+    <tr><th>Question</th><th>If yes</th></tr>
+    <tr><td>Does a tool read it?</td><td>Keep</td></tr>
+    <tr><td>Does it state something the code cannot: a reason, a limit, a unit, an order that matters?</td><td>Keep</td></tr>
+    <tr><td>Would it help someone who never saw this change?</td><td>Keep</td></tr>
+  </table>
+  <p>Three noes and it goes. Unsure means it stays and is listed for you. A comment that disagrees with the code beside it is reported, never quietly fixed, because one of the two is a bug.</p>
+
+  <h2>Doing it by hand</h2>
+  <p>You need git and a terminal. Start from the commit your session began at; <code>git log --oneline</code> shows it. On a branch cut from another feature branch, start from that parent, not from main. Run these from your project folder and paste the output to your agent, or read the diff yourself with the lists above beside you.</p>
+<pre><code>git diff --name-only --diff-filter=ACMR &lt;starting commit&gt;
+git ls-files --others --exclude-standard</code></pre>
+  <p>If other people or other sessions committed after that starting commit, list your own commits and use those instead. Put their ids, separated by spaces, in place of the placeholder.</p>
+<pre><code>git log --reverse --format='%h %an %ad %s' --date=short &lt;starting commit&gt;..HEAD
+git show --name-only --diff-filter=ACMR --format= &lt;your commit ids&gt; | sort -u</code></pre>
+  <p>To count the lines you added, and only those:</p>
+<pre><code>git diff --numstat --diff-filter=ACMR &lt;starting commit&gt; | awk '{a+=$1} END {print a+0, "added lines"}'
+git show --numstat --diff-filter=ACMR --format= &lt;your commit ids&gt; | awk '{a+=$1} END {print a+0, "added lines"}'</code></pre>
+  <p>Save a backup before any edit. It holds every file git does not ignore, new ones included, and changes nothing you can see. If other people's untracked files sit in the folder, put your own file names after <code>git add -A --</code> so only yours are saved. Then run your usual tests, type check and lint so you know where you started. If the project has no lint, note that and move on; do not set one up for this.</p>
+<pre><code>tmp=$(mktemp -u)
+GIT_INDEX_FILE="$tmp" git read-tree HEAD
+GIT_INDEX_FILE="$tmp" git add -A
+tree=$(GIT_INDEX_FILE="$tmp" git write-tree)
+git update-ref refs/backup/deslop/manual-start "$(git commit-tree "$tree" -p HEAD -m "before deslop")"
+rm -f "$tmp"</code></pre>
+  <p>Make the comment edits, read <code>git diff</code>, run your checks. Then the code edits, and the checks again. To put one file back as it was:</p>
+<pre><code>git restore --source=refs/backup/deslop/manual-start --worktree -- path/to/file</code></pre>
+  <p>Git keeps that backup until you delete it. When the cleanup is committed and your checks match, remove it. After this it can no longer be restored from.</p>
+<pre><code>git update-ref -d refs/backup/deslop/manual-start</code></pre>
+
+  <h2>What you should get back</h2>
+  <ul>
+    <li>The list of files that were in scope.</li>
+    <li>Lines added by the session, before and after the pass.</li>
+    <li>How many comments were removed, trimmed and kept as borderline.</li>
+    <li>Each code removal, and which ones you approved.</li>
+    <li>Check results before and after, matching.</li>
+    <li>The names of the backups and how to restore from each, or word that they were deleted after your yes.</li>
+  </ul>
+  <p class="small">The cleanup is its own commit, made only when you say so, so it can be undone without touching the work it cleaned.</p>
+</main>
+</html>
