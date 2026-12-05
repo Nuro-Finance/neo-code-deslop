@@ -29,7 +29,7 @@ On a seeded test project it removed all 11 planted junk comments and all 5 debug
 **Claude Code:** copy the skill into your project, then say "deslop this session".
 
 ```bash
-npx degit Nuro-Finance/code-deslop/.claude/skills/code-deslop .claude/skills/code-deslop
+npx degit Nuro-Finance/neo-code-deslop/.claude/skills/code-deslop .claude/skills/code-deslop
 ```
 
 **Codex, Cursor and others:** clone this repo next to your project, or copy `AGENTS.md` and the `.claude/` folder in. `AGENTS.md` points at the skill.
